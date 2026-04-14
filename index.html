@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AXIS — Precision Mechanical Keyboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0a;
+      --surface:   #111111;
+      --border:    #1e1e1e;
+      --muted:     #3a3a3a;
+      --text:      #e8e4dc;
+      --text-dim:  #7a7570;
+      --accent:    #c8f53a;
+      --accent-dk: #9ec22e;
+      --red:       #ff4d4d;
+      --font-disp: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-body); font-size: 16px;
+      line-height: 1.6; overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.4;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+    .accent { color: var(--accent); }
+    .tag {
+      font-family: var(--font-mono); font-size: 0.7rem;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim);
+    }
+
+    .section-header { margin-bottom: 4rem; }
+    .section-header h2 {
+      font-family: var(--font-disp);
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      line-height: 0.95; letter-spacing: 0.02em;
+    }
+    .section-header p {
+      color: var(--text-dim); font-weight: 300;
+      max-width: 480px; margin-top: 1rem; line-height: 1.8;
+    }
+
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50%       { transform: translateY(-14px) rotate(-2deg); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.2; }
+    }
+
+    /* ══ NAV ════════════════════════════════════════ */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 2.5rem;
+      background: rgba(10,10,10,0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); transition: padding 0.3s ease;
+    }
+    nav.scrolled { padding: 0.85rem 2.5rem; }
+    .nav-logo {
+      font-family: var(--font-disp); font-size: 1.8rem;
+      letter-spacing: 0.06em; color: var(--text); text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--text-dim); text-decoration: none; font-size: 0.8rem;
+      font-family: var(--font-mono); letter-spacing: 0.1em;
+      text-transform: uppercase; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-cta {
+      background: var(--accent); color: #000; border: none;
+      padding: 0.6rem 1.4rem; font-family: var(--font-mono);
+      font-size: 0.75rem; font-weight: 500; letter-spacing: 0.1em;
+      text-transform: uppercase; cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-cta:hover { background: var(--accent-dk); transform: translateY(-1px); }
+    .hamburger {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; background: none; border: none; padding: 4px;
+    }
+    .hamburger span {
+      display: block; width: 24px; height: 2px;
+      background: var(--text); transition: transform 0.3s, opacity 0.3s;
+    }
+    .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-menu {
+      display: none; position: fixed; inset: 0; background: var(--bg);
+      z-index: 99; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2rem; opacity: 0;
+      pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .mobile-menu.active { opacity: 1; pointer-events: all; }
+    .mobile-menu a {
+      font-family: var(--font-disp); font-size: 3rem;
+      letter-spacing: 0.05em; color: var(--text); text-decoration: none; transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--accent); }
+
+    /* ══ BUTTONS ════════════════════════════════════ */
+    .btn-primary {
+      background: var(--accent); color: #000; border: none;
+      padding: 1rem 2.2rem; font-family: var(--font-mono);
+      font-size: 0.78rem; font-weight: 500; letter-spacing: 0.12em;
+      text-transform: uppercase; cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-primary:hover { background: var(--accent-dk); transform: translateY(-2px); }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--muted); padding: 1rem 2.2rem;
+      font-family: var(--font-mono); font-size: 0.78rem;
+      letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ══ HERO ════════════════════════════════════════ */
+    #hero {
+      min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; padding-top: 80px;
+      position: relative; overflow: hidden;
+    }
+    #hero::before {
+      content: ''; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px; opacity: 0.5; pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 2; padding: 4rem 2.5rem; }
+    .hero-eyebrow {
+      display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;
+    }
+    .hero-eyebrow::before {
+      content: ''; display: block; width: 32px; height: 1px; background: var(--accent);
+    }
+    .hero-headline {
+      font-family: var(--font-disp);
+      font-size: clamp(4.5rem, 9vw, 9rem);
+      line-height: 0.92; letter-spacing: 0.01em; color: var(--text); margin-bottom: 1.5rem;
+    }
+    .hero-headline em { font-style: normal; color: var(--accent); display: block; }
+    .hero-sub {
+      font-size: 1rem; color: var(--text-dim); max-width: 380px;
+      margin-bottom: 2.5rem; font-weight: 300; line-height: 1.8;
+    }
+    .hero-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    .hero-visual {
+      position: relative; z-index: 2;
+      height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .keyboard-wrapper { position: relative; width: 100%; max-width: 560px; }
+    .keyboard-svg {
+      width: 100%;
+      filter: drop-shadow(0 30px 80px rgba(200,245,58,0.12));
+      animation: float 4s ease-in-out infinite;
+    }
+    .hero-badge {
+      position: absolute; bottom: 30%; right: -2rem;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 1rem 1.25rem; animation: fadeUp 0.8s 0.6s both;
+    }
+    .hero-badge .badge-val {
+      font-family: var(--font-disp); font-size: 2.2rem; color: var(--accent); line-height: 1;
+    }
+    .hero-badge .badge-lbl {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      letter-spacing: 0.1em; color: var(--text-dim); text-transform: uppercase;
+    }
+    .scroll-hint {
+      position: absolute; bottom: 2.5rem; left: 2.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      font-family: var(--font-mono); font-size: 0.65rem;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim);
+      animation: fadeUp 1s 1s both;
+    }
+    .scroll-hint::before {
+      content: ''; display: block; width: 24px; height: 24px;
+      border: 1px solid var(--muted); border-radius: 50%;
+      background: radial-gradient(circle at 50% 30%, var(--accent) 0%, transparent 60%);
+    }
+
+    /* ══ STATS BAR ═══════════════════════════════════ */
+    #stats {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 0;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .stat-item {
+      padding: 1.5rem 2rem;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-val {
+      font-family: var(--font-disp);
+      font-size: 3rem; color: var(--accent);
+      line-height: 1; margin-bottom: 0.3rem;
+    }
+    .stat-lbl {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim);
+    }
+
+    /* ══ FEATURES ════════════════════════════════════ */
+    #features { padding: 8rem 0; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+
+    .feature-card {
+      padding: 2.5rem;
+      border: 1px solid var(--border);
+      margin: -1px 0 0 -1px;
+      transition: background 0.3s, border-color 0.3s;
+      cursor: default;
+    }
+    .feature-card:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+      z-index: 1;
+    }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      border: 1px solid var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.5rem; font-size: 1.2rem;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .feature-card:hover .feature-icon {
+      border-color: var(--accent);
+      background: rgba(200,245,58,0.08);
+    }
+
+    .feature-title {
+      font-family: var(--font-disp);
+      font-size: 1.5rem; letter-spacing: 0.04em; margin-bottom: 0.75rem;
+    }
+    .feature-desc {
+      color: var(--text-dim); font-size: 0.875rem; line-height: 1.8; font-weight: 300;
+    }
+
+    /* ══ RESPONSIVE ══════════════════════════════════ */
+    @media (max-width: 1024px) {
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .mobile-menu { display: flex; }
+      #hero { grid-template-columns: 1fr; padding-top: 70px; }
+      .hero-content { padding: 3rem 1.5rem 2rem; }
+      .hero-visual { height: 50vh; }
+      .hero-badge { right: 1rem; bottom: 10%; }
+      .features-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-item:nth-child(2) { border-right: none; }
+      .container { padding: 0 1.5rem; }
+      #features { padding: 5rem 0; }
+    }
+
+    section { scroll-margin-top: 80px; }
+  </style>
+</head>
+<body>
+
+  <!-- ══ NAV ══════════════════════════════════════ -->
+  <nav id="navbar">
+    <a href="#hero" class="nav-logo">AX<span>I</span>S</a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#interactive">Explore</a></li>
+      <li><a href="#specs">Specs</a></li>
+    </ul>
+    <button class="nav-cta"
+      onclick="document.getElementById('specs').scrollIntoView({behavior:'smooth'})">
+      Order Now
+    </button>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#features"    class="mobile-nav-link">Features</a>
+    <a href="#interactive" class="mobile-nav-link">Explore</a>
+    <a href="#specs"       class="mobile-nav-link">Specs</a>
+    <a href="#specs"       class="mobile-nav-link" style="color:var(--accent)">Order</a>
+  </div>
+
+  <!-- ══ HERO ══════════════════════════════════════ -->
+  <section id="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow"><span class="tag">New 2025 Edition</span></div>
+      <h1 class="hero-headline">Type With<em>Purpose</em></h1>
+      <p class="hero-sub">The AXIS Pro is a 75% mechanical keyboard engineered for those who refuse to compromise between precision, comfort, and aesthetic.</p>
+      <div class="hero-actions">
+        <a href="#specs"    class="btn-primary">Order Now — ₱6,999</a>
+        <a href="#features" class="btn-ghost">Explore Features</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="keyboard-wrapper">
+        <svg class="keyboard-svg" viewBox="0 0 520 180" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="kbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%"   stop-color="#1a1a1a"/>
+              <stop offset="100%" stop-color="#0d0d0d"/>
+            </linearGradient>
+            <linearGradient id="keyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%"   stop-color="#262626"/>
+              <stop offset="100%" stop-color="#1a1a1a"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect x="10" y="30" width="500" height="140" rx="10" fill="url(#kbGrad)" stroke="#2a2a2a" stroke-width="1"/>
+          <rect x="14" y="34" width="492" height="132" rx="8" fill="none" stroke="#333" stroke-width="0.5"/>
+          <g fill="url(#keyGrad)" stroke="#333" stroke-width="0.5">
+            <rect x="24"  y="42" width="28" height="20" rx="3"/>
+            <rect x="56"  y="42" width="20" height="20" rx="3"/><rect x="80"  y="42" width="20" height="20" rx="3"/>
+            <rect x="104" y="42" width="20" height="20" rx="3"/><rect x="128" y="42" width="20" height="20" rx="3"/>
+            <rect x="154" y="42" width="20" height="20" rx="3"/><rect x="178" y="42" width="20" height="20" rx="3"/>
+            <rect x="202" y="42" width="20" height="20" rx="3"/><rect x="226" y="42" width="20" height="20" rx="3"/>
+            <rect x="252" y="42" width="20" height="20" rx="3"/><rect x="276" y="42" width="20" height="20" rx="3"/>
+            <rect x="300" y="42" width="20" height="20" rx="3"/>
+            <rect x="354" y="42" width="34" height="20" rx="3"/>
+            <rect x="454" y="42" width="20" height="20" rx="3"/><rect x="478" y="42" width="20" height="20" rx="3"/>
+          </g>
+          <rect x="154" y="42" width="20" height="20" rx="3" fill="#c8f53a" opacity="0.9" filter="url(#glow)"/>
+          <rect x="202" y="42" width="20" height="20" rx="3" fill="#c8f53a" opacity="0.6" filter="url(#glow)"/>
+          <g fill="url(#keyGrad)" stroke="#333" stroke-width="0.5">
+            <rect x="24"  y="68" width="28" height="22" rx="3"/><rect x="56"  y="68" width="22" height="22" rx="3"/>
+            <rect x="82"  y="68" width="22" height="22" rx="3"/><rect x="108" y="68" width="22" height="22" rx="3"/>
+            <rect x="134" y="68" width="22" height="22" rx="3"/><rect x="160" y="68" width="22" height="22" rx="3"/>
+            <rect x="186" y="68" width="22" height="22" rx="3"/><rect x="212" y="68" width="22" height="22" rx="3"/>
+            <rect x="238" y="68" width="22" height="22" rx="3"/><rect x="264" y="68" width="22" height="22" rx="3"/>
+            <rect x="290" y="68" width="22" height="22" rx="3"/><rect x="316" y="68" width="22" height="22" rx="3"/>
+            <rect x="342" y="68" width="22" height="22" rx="3"/><rect x="368" y="68" width="40" height="22" rx="3"/>
+            <rect x="414" y="68" width="22" height="22" rx="3"/><rect x="440" y="68" width="22" height="22" rx="3"/>
+            <rect x="466" y="68" width="22" height="22" rx="3"/>
+          </g>
+          <g fill="url(#keyGrad)" stroke="#333" stroke-width="0.5">
+            <rect x="24"  y="96" width="34" height="22" rx="3"/><rect x="62"  y="96" width="22" height="22" rx="3"/>
+            <rect x="88"  y="96" width="22" height="22" rx="3"/><rect x="114" y="96" width="22" height="22" rx="3"/>
+            <rect x="140" y="96" width="22" height="22" rx="3"/><rect x="166" y="96" width="22" height="22" rx="3"/>
+            <rect x="192" y="96" width="22" height="22" rx="3"/><rect x="218" y="96" width="22" height="22" rx="3"/>
+            <rect x="244" y="96" width="22" height="22" rx="3"/><rect x="270" y="96" width="22" height="22" rx="3"/>
+            <rect x="296" y="96" width="22" height="22" rx="3"/><rect x="322" y="96" width="22" height="22" rx="3"/>
+            <rect x="348" y="96" width="22" height="22" rx="3"/><rect x="374" y="96" width="34" height="22" rx="3"/>
+            <rect x="414" y="96" width="22" height="22" rx="3"/><rect x="440" y="96" width="22" height="22" rx="3"/>
+            <rect x="466" y="96" width="22" height="22" rx="3"/>
+          </g>
+          <g fill="url(#keyGrad)" stroke="#333" stroke-width="0.5">
+            <rect x="24"  y="124" width="40" height="22" rx="3"/><rect x="68"  y="124" width="22" height="22" rx="3"/>
+            <rect x="94"  y="124" width="22" height="22" rx="3"/><rect x="120" y="124" width="22" height="22" rx="3"/>
+            <rect x="146" y="124" width="22" height="22" rx="3"/><rect x="172" y="124" width="22" height="22" rx="3"/>
+            <rect x="198" y="124" width="22" height="22" rx="3"/><rect x="224" y="124" width="22" height="22" rx="3"/>
+            <rect x="250" y="124" width="22" height="22" rx="3"/><rect x="276" y="124" width="22" height="22" rx="3"/>
+            <rect x="302" y="124" width="22" height="22" rx="3"/><rect x="328" y="124" width="50" height="22" rx="3"/>
+            <rect x="440" y="124" width="22" height="22" rx="3"/>
+          </g>
+          <g fill="url(#keyGrad)" stroke="#333" stroke-width="0.5">
+            <rect x="24"  y="152" width="28" height="18" rx="3"/><rect x="56"  y="152" width="28" height="18" rx="3"/>
+            <rect x="88"  y="152" width="22" height="18" rx="3"/>
+            <rect x="114" y="152" width="160" height="18" rx="3" fill="#c8f53a" opacity="0.15" stroke="#c8f53a" stroke-width="0.5"/>
+            <rect x="278" y="152" width="22" height="18" rx="3"/><rect x="304" y="152" width="22" height="18" rx="3"/>
+            <rect x="330" y="152" width="28" height="18" rx="3"/>
+            <rect x="414" y="152" width="22" height="18" rx="3"/><rect x="440" y="152" width="22" height="18" rx="3"/>
+            <rect x="466" y="152" width="22" height="18" rx="3"/>
+          </g>
+          <g fill="#5a5a5a" font-family="monospace" font-size="5">
+            <text x="38" y="56">ESC</text>
+            <text x="62" y="81">1</text><text x="88" y="81">2</text><text x="114" y="81">3</text>
+            <text x="140" y="81">4</text><text x="166" y="81">5</text><text x="192" y="81">6</text>
+            <text x="218" y="81">7</text><text x="244" y="81">8</text><text x="270" y="81">9</text>
+            <text x="296" y="81">0</text>
+            <text x="67"  y="110">Q</text><text x="93"  y="110">W</text><text x="119" y="110">E</text>
+            <text x="145" y="110">R</text><text x="171" y="110">T</text><text x="197" y="110">Y</text>
+            <text x="223" y="110">U</text><text x="249" y="110">I</text><text x="275" y="110">O</text>
+            <text x="301" y="110">P</text>
+          </g>
+          <text x="185" y="164" font-family="'Bebas Neue', sans-serif"
+            font-size="8" fill="#c8f53a" opacity="0.6" letter-spacing="2">AXIS PRO</text>
+        </svg>
+
+        <div class="hero-badge">
+          <div class="badge-val">8ms</div>
+          <div class="badge-lbl">Polling Rate</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-hint">Scroll to explore</div>
+  </section>
+
+  <!-- ══ STATS BAR ══════════════════════════════════ -->
+  <div id="stats">
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-item reveal">
+          <div class="stat-val">75%</div>
+          <div class="stat-lbl">Compact Form</div>
+        </div>
+        <div class="stat-item reveal" style="transition-delay:.1s">
+          <div class="stat-val">8K</div>
+          <div class="stat-lbl">Hz Polling</div>
+        </div>
+        <div class="stat-item reveal" style="transition-delay:.2s">
+          <div class="stat-val">3yr</div>
+          <div class="stat-lbl">Warranty</div>
+        </div>
+        <div class="stat-item reveal" style="transition-delay:.3s">
+          <div class="stat-val">PH</div>
+          <div class="stat-lbl">Made to Order</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FEATURES ═══════════════════════════════════ -->
+  <section id="features">
+    <div class="container">
+      <div class="section-header reveal">
+        <span class="tag">Why AXIS</span>
+        <h2>Built Different.<br>By Design.</h2>
+        <p>Every millimeter was deliberated. Every switch was chosen. The AXIS Pro is the result of obsessive engineering.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">8000Hz Polling</div>
+          <p class="feature-desc">The fastest polling rate available in a consumer keyboard. Your keystrokes register before your fingers even know they've lifted.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.08s">
+          <div class="feature-icon">🔊</div>
+          <div class="feature-title">Gasket Mounted</div>
+          <p class="feature-desc">A silicone gasket layer isolates the PCB from the case, producing the deep, thocky sound signature sought after by enthusiasts worldwide.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.16s">
+          <div class="feature-icon">🎨</div>
+          <div class="feature-title">Custom Keycaps</div>
+          <p class="feature-desc">Double-shot PBT keycaps with legends that will never fade. Available in six colorways designed in collaboration with Filipino artists.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.24s">
+          <div class="feature-icon">🔋</div>
+          <div class="feature-title">Hot-Swap PCB</div>
+          <p class="feature-desc">Change your switches without soldering. The 5-pin hot-swap sockets support virtually any MX-style switch on the market.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.32s">
+          <div class="feature-icon">🔌</div>
+          <div class="feature-title">USB-C Braided</div>
+          <p class="feature-desc">A detachable, braided USB-C cable with a 90° magnetic connector. No fraying, no tangling, no compromises.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.4s">
+          <div class="feature-icon">🛡</div>
+          <div class="feature-title">Anodized Aluminum</div>
+          <p class="feature-desc">CNC-milled 6061 aluminum top case with anodized finish. The satisfying heft of 1.4kg means it stays exactly where you put it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Placeholder sections -->
+  <section id="interactive" style="padding:6rem 0;">
+    <div class="container"><p class="tag">Interactive section — next commit</p></div>
+  </section>
+  <section id="specs" style="padding:6rem 0;">
+    <div class="container"><p class="tag">Specs section — coming soon</p></div>
+  </section>
+
+  <footer style="padding:2rem 0; border-top:1px solid var(--border);">
+    <div class="container"><p class="tag">Footer — coming soon</p></div>
+  </footer>
+
+  <script>
+    /* Nav shrink */
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    /* Hamburger */
+    const hamburger  = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobileMenu');
+    hamburger.addEventListener('click', () => {
+      const isOpen = hamburger.classList.toggle('open');
+      mobileMenu.classList.toggle('active', isOpen);
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    });
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        hamburger.classList.remove('open');
+        mobileMenu.classList.remove('active');
+        document.body.style.overflow = '';
+      });
+    });
+
+    /* Scroll reveal */
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
